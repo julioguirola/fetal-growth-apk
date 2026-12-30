@@ -157,7 +157,7 @@ class MainActivity : AppCompatActivity() {
             percentile = null
             updateUi()
         } else {
-            chartView.setData(sex, weeks, weight, percentile)
+            chartView.setData(sex, weeks, days, weight, percentile)
         }
     }
 
@@ -166,6 +166,6 @@ class MainActivity : AppCompatActivity() {
             "${PercentileCurve.formatPercentile(it)}%"
         } ?: getString(R.string.not_available)
         textResult.text = getString(R.string.result_label, percentileText)
-        chartView.setData(sex, weeks, weight, percentile)
+        chartView.setData(sex, weeks, days, weight, percentile)
     }
 }

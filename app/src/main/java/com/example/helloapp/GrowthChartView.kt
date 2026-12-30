@@ -93,6 +93,7 @@ class GrowthChartView @JvmOverloads constructor(
 
     private var sex: String = "M"
     private var weeks: Int = 14
+    private var days: Int = 0
     private var weight: Double = 0.0
     private var percentile: Double? = null
 
@@ -192,10 +193,11 @@ class GrowthChartView @JvmOverloads constructor(
         panY = panY.coerceIn(-maxPanY, maxPanY)
     }
 
-    fun setData(sex: String, weeks: Int, weight: Double, percentile: Double?) {
+    fun setData(sex: String, weeks: Int, days: Int, weight: Double, percentile: Double?) {
         val sexChanged = sex != this.sex
         this.sex = sex
         this.weeks = weeks
+        this.days = days
         this.weight = weight
         this.percentile = percentile
         if (sexChanged) {
@@ -311,7 +313,7 @@ class GrowthChartView @JvmOverloads constructor(
 
         // Punto de referencia del cálculo.
         percentile?.let { value ->
-            val dotX = xForWeek(weeks.toDouble()).coerceIn(left + dp(5f), right - dp(5f))
+            val dotX = xForWeek(weeks + days / 7.0).coerceIn(left + dp(5f), right - dp(5f))
             val dotY = yForWeight(weight).coerceIn(top + dp(5f), bottom - dp(5f))
 
             canvas.drawCircle(dotX, dotY, dp(6.5f), dotStrokePaint)
