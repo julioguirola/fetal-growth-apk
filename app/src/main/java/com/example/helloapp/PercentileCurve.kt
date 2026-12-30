@@ -1,6 +1,6 @@
 package com.example.helloapp
 
-import kotlin.math.abs
+import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.pow
 
@@ -105,11 +105,15 @@ object PercentileCurve {
         ),
     )
 
-    // Igual que en el proyecto web: estos son los centiles que se grafican y
-    // se usan para encontrar el más cercano al peso ingresado.
+    // Centiles que se grafican y se usan para interpolar (de mayor a menor,
+    // como en el proyecto web).
     val centiles: List<String> = listOf(
         "0.99", "0.95", "0.9", "0.75", "0.5", "0.25", "0.1", "0.05", "0.01"
     )
+
+    // Los mismos centiles ordenados de menor a mayor para interpolar por
+    // tramos entre curvas consecutivas.
+    private val centilesInterpolacion: List<String> = centiles.asReversed()
 
     val semanas: List<Int> = (14..40).toList()
 
@@ -125,26 +129,30 @@ object PercentileCurve {
     }
 
     fun calcPercentile(sex: String, peso: Double, weeks: Int, days: Int): Double {
-        var menorDiferencia = Double.POSITIVE_INFINITY
-        var masCercano = centiles[0]
         val t = weeks + days / 7.0
-        for (centile in centiles) {
-            val weight = curveBuilder(sex, centile)(t)
-            val diferencia = abs(weight - peso)
-            if (diferencia < menorDiferencia) {
-                menorDiferencia = diferencia
-                masCercano = centile
-            }
+        // Cada curva aporta su valor de percentil (v) y su peso en esta edad
+        // gestacional (c). Están ordenadas de menor a mayor peso.
+        val puntos = centilesInterpolacion.map { centile ->
+            centile.toDouble() * 100.0 to curveBuilder(sex, centile)(t)
         }
-        return masCercano.toDouble() * 100.0
+
+        // Localiza el tramo entre dos curvas consecutivas que contiene el peso.
+        // Si el peso está debajo de la primera o encima de la última, se usa
+        // el primer o el último tramo respectivamente (extrapolación lineal).
+        var i = 0
+        while (i < puntos.size - 2 && peso > puntos[i + 1].second) {
+            i++
+        }
+
+        val (valorInferior, curvaInferior) = puntos[i]
+        val (valorSuperior, curvaSuperior) = puntos[i + 1]
+        val fraccion = (peso - curvaInferior) / (curvaSuperior - curvaInferior)
+        return valorInferior + (valorSuperior - valorInferior) * fraccion
     }
 
     fun formatPercentile(percentile: Double): String {
-        return if (percentile == kotlin.math.floor(percentile)) {
-            percentile.toLong().toString()
-        } else {
-            percentile.toString()
-        }
+        val redondeado = String.format(Locale.US, "%.2f", percentile)
+        return redondeado.trimEnd('0').trimEnd('.')
     }
 
     fun centileLabel(centile: String): String {

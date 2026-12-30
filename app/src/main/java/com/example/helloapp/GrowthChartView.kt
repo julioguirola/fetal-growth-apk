@@ -8,6 +8,8 @@ import android.graphics.Path
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.util.TypedValue
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import kotlin.math.ceil
 import kotlin.math.max
@@ -98,8 +100,96 @@ class GrowthChartView @JvmOverloads constructor(
     private var curves: List<DoubleArray> = emptyList()
     private var maxY: Double = 5000.0
 
+    private var zoom = 1f
+    private var panX = 0f
+    private var panY = 0f
+    private var plotLeft = 0f
+    private var plotRight = 0f
+    private var plotTop = 0f
+    private var plotBottom = 0f
+    private var lastTouchX = 0f
+    private var lastTouchY = 0f
+
+    private val scaleDetector = ScaleGestureDetector(
+        context,
+        object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                val oldZoom = zoom
+                val newZoom = (oldZoom * detector.scaleFactor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+                if (newZoom == oldZoom) return true
+
+                val centerX = (plotLeft + plotRight) / 2f
+                val centerY = (plotTop + plotBottom) / 2f
+                val ratio = newZoom / oldZoom
+                // Mantiene fijo el punto de las curvas que está bajo los dedos.
+                panX = detector.focusX - centerX - (detector.focusX - centerX - panX) * ratio
+                panY = detector.focusY - centerY - (detector.focusY - centerY - panY) * ratio
+                zoom = newZoom
+                clampPan()
+                invalidate()
+                return true
+            }
+        },
+    )
+
     init {
         computeCurves()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        scaleDetector.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                lastTouchX = event.x
+                lastTouchY = event.y
+                if (zoom > MIN_ZOOM) parent?.requestDisallowInterceptTouchEvent(true)
+            }
+
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                parent?.requestDisallowInterceptTouchEvent(true)
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                // Al levantar un dedo continúa el otro; evita un salto de paneo.
+                if (event.pointerCount > 1) {
+                    val remainingIndex = if (event.actionIndex == 0) 1 else 0
+                    lastTouchX = event.getX(remainingIndex)
+                    lastTouchY = event.getY(remainingIndex)
+                }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (!scaleDetector.isInProgress && event.pointerCount == 1 && zoom > MIN_ZOOM) {
+                    panX += event.x - lastTouchX
+                    panY += event.y - lastTouchY
+                    clampPan()
+                    invalidate()
+                }
+                lastTouchX = event.x
+                lastTouchY = event.y
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                parent?.requestDisallowInterceptTouchEvent(false)
+                performClick()
+            }
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean = super.performClick()
+
+    private fun clampPan() {
+        if (zoom <= MIN_ZOOM) {
+            zoom = MIN_ZOOM
+            panX = 0f
+            panY = 0f
+            return
+        }
+        val maxPanX = (plotRight - plotLeft) / 2f * (zoom - 1f)
+        val maxPanY = (plotBottom - plotTop) / 2f * (zoom - 1f)
+        panX = panX.coerceIn(-maxPanX, maxPanX)
+        panY = panY.coerceIn(-maxPanY, maxPanY)
     }
 
     fun setData(sex: String, weeks: Int, weight: Double, percentile: Double?) {
@@ -155,37 +245,54 @@ class GrowthChartView @JvmOverloads constructor(
         val plotHeight = bottom - top
         if (plotWidth <= 0f || plotHeight <= 0f) return
 
+        plotLeft = left
+        plotRight = right
+        plotTop = top
+        plotBottom = bottom
+
         val firstWeek = PercentileCurve.semanas.first().toDouble()
         val lastWeek = PercentileCurve.semanas.last().toDouble()
+        val centerX = (left + right) / 2f
+        val centerY = (top + bottom) / 2f
 
-        fun xForWeek(week: Double): Float {
+        fun baseXForWeek(week: Double): Float {
             return left + ((week - firstWeek) / (lastWeek - firstWeek)).toFloat() * plotWidth
         }
 
-        fun yForWeight(value: Double): Float {
+        fun baseYForWeight(value: Double): Float {
             return bottom - (value / maxY).toFloat() * plotHeight
         }
 
-        // Cuadrícula horizontal y etiquetas del eje Y.
+        fun xForWeek(week: Double): Float {
+            return centerX + (baseXForWeek(week) - centerX) * zoom + panX
+        }
+
+        fun yForWeight(value: Double): Float {
+            return centerY + (baseYForWeight(value) - centerY) * zoom + panY
+        }
+
         val yStep = 500.0
-        var tick = 0.0
-        while (tick <= maxY + 0.001) {
+        val firstTick = 0.0
+        val lastTick = kotlin.math.floor(maxY / yStep) * yStep
+
+        // Todo lo que se dibuja dentro de la gráfica se recorta al área del plot,
+        // de modo que al hacer zoom o paneo no invada los ejes ni la leyenda.
+        canvas.save()
+        canvas.clipRect(left, top, right, bottom)
+
+        // Cuadrícula horizontal.
+        var tick = firstTick
+        while (tick <= lastTick + 0.001) {
             val y = yForWeight(tick)
-            canvas.drawLine(left, y, right, y, gridPaint)
-            val label = if (tick == kotlin.math.floor(tick)) tick.toLong().toString() else tick.toString()
-            val textOffset = (yTextPaint.descent() + yTextPaint.ascent()) / 2f
-            canvas.drawText(label, left - dp(8f), y - textOffset, yTextPaint)
+            if (y in top..bottom) canvas.drawLine(left, y, right, y, gridPaint)
             tick += yStep
         }
 
-        // Cuadrícula vertical y etiquetas del eje X (cada 2 semanas).
+        // Cuadrícula vertical.
         var week = PercentileCurve.semanas.first()
         while (week <= PercentileCurve.semanas.last()) {
             val x = xForWeek(week.toDouble())
-            canvas.drawLine(x, top, x, bottom, gridPaint)
-            if ((week - firstWeek.toInt()) % 2 == 0) {
-                canvas.drawText(week.toString(), x, bottom + dp(15f), axisTextPaint)
-            }
+            if (x in left..right) canvas.drawLine(x, top, x, bottom, gridPaint)
             week++
         }
 
@@ -204,9 +311,8 @@ class GrowthChartView @JvmOverloads constructor(
 
         // Punto de referencia del cálculo.
         percentile?.let { value ->
-            val dotX = xForWeek(weeks.toDouble())
-            val rawY = yForWeight(weight)
-            val dotY = rawY.coerceIn(top + dp(5f), bottom - dp(5f))
+            val dotX = xForWeek(weeks.toDouble()).coerceIn(left + dp(5f), right - dp(5f))
+            val dotY = yForWeight(weight).coerceIn(top + dp(5f), bottom - dp(5f))
 
             canvas.drawCircle(dotX, dotY, dp(6.5f), dotStrokePaint)
             canvas.drawCircle(dotX, dotY, dp(4.5f), dotFillPaint)
@@ -224,6 +330,31 @@ class GrowthChartView @JvmOverloads constructor(
                 dotY + dp(18f)
             }
             canvas.drawText(label, labelX, labelBaseline, pointLabelPaint)
+        }
+
+        canvas.restore()
+
+        // Etiquetas del eje Y.
+        tick = firstTick
+        while (tick <= lastTick + 0.001) {
+            val y = yForWeight(tick)
+            if (y in top..bottom) {
+                val label = if (tick == kotlin.math.floor(tick)) tick.toLong().toString() else tick.toString()
+                val textOffset = (yTextPaint.descent() + yTextPaint.ascent()) / 2f
+                canvas.drawText(label, left - dp(8f), y - textOffset, yTextPaint)
+            }
+            tick += yStep
+        }
+
+        // Etiquetas del eje X (cada 2 semanas; cada una al acercar).
+        val weekLabelStep = if (zoom >= 2f) 1 else 2
+        week = PercentileCurve.semanas.first()
+        while (week <= PercentileCurve.semanas.last()) {
+            val x = xForWeek(week.toDouble())
+            if (x in left..right && (week - firstWeek.toInt()) % weekLabelStep == 0) {
+                canvas.drawText(week.toString(), x, bottom + dp(15f), axisTextPaint)
+            }
+            week++
         }
 
         // Leyenda.
@@ -277,4 +408,9 @@ class GrowthChartView @JvmOverloads constructor(
 
     private fun sp(value: Float): Float =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
+
+    private companion object {
+        const val MIN_ZOOM = 1f
+        const val MAX_ZOOM = 6f
+    }
 }

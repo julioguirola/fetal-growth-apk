@@ -4,6 +4,11 @@
     <string name="title">Fetal Growth Calculator</string>
     <string name="weeks_format">%1$d semanas</string>
     <string name="days_format">%1$d días</string>
+    <string name="weeks_label">Semanas (14-40)</string>
+    <string name="days_label">Días (0-6)</string>
+    <string name="sex_label">Sexo</string>
+    <string name="error_weeks">Debe estar entre 14 y 40 semanas</string>
+    <string name="error_days">Debe estar entre 0 y 6 días</string>
     <string name="sex_male">Masculino</string>
     <string name="sex_female">Femenino</string>
     <string name="weight_label">Peso (g)</string>

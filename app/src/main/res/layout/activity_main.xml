@@ -44,82 +44,143 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <Spinner
-                        android:id="@+id/spinnerWeeks"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:spinnerMode="dropdown" />
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:labelFor="@+id/inputWeeks"
+                            android:text="@string/weeks_label"
+                            android:textColor="#111827"
+                            android:textSize="14sp" />
+
+                        <EditText
+                            android:id="@+id/inputWeeks"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_input"
+                            android:digits="0123456789"
+                            android:gravity="center"
+                            android:imeOptions="actionNext"
+                            android:inputType="number"
+                            android:maxLength="2"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp"
+                            android:singleLine="true"
+                            android:textColor="#111827"
+                            android:textColorHint="#9CA3AF"
+                            android:textSize="16sp" />
+                    </LinearLayout>
 
                     <Space
                         android:layout_width="12dp"
                         android:layout_height="1dp" />
 
-                    <Spinner
-                        android:id="@+id/spinnerDays"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:spinnerMode="dropdown" />
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:labelFor="@+id/inputDays"
+                            android:text="@string/days_label"
+                            android:textColor="#111827"
+                            android:textSize="14sp" />
+
+                        <EditText
+                            android:id="@+id/inputDays"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_input"
+                            android:digits="0123456789"
+                            android:gravity="center"
+                            android:imeOptions="actionDone"
+                            android:inputType="number"
+                            android:maxLength="1"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp"
+                            android:singleLine="true"
+                            android:textColor="#111827"
+                            android:textColorHint="#9CA3AF"
+                            android:textSize="16sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:gravity="center_vertical"
+                    android:gravity="bottom"
                     android:orientation="horizontal">
 
                     <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchSex"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content" />
-
-                        <TextView
-                            android:id="@+id/textSex"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/sex_male"
-                            android:textColor="#374151"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="20dp"
-                        android:labelFor="@+id/inputWeight"
-                        android:text="@string/weight_label"
-                        android:textColor="#111827"
-                        android:textSize="15sp" />
-
-                    <EditText
-                        android:id="@+id/inputWeight"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_input"
-                        android:hint="@string/weight_hint"
-                        android:imeOptions="actionDone"
-                        android:inputType="number"
-                        android:maxLength="5"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="10dp"
-                        android:singleLine="true"
-                        android:textColor="#111827"
-                        android:textColorHint="#9CA3AF"
-                        android:textSize="16sp" />
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:labelFor="@+id/spinnerSex"
+                            android:text="@string/sex_label"
+                            android:textColor="#111827"
+                            android:textSize="14sp" />
+
+                        <Spinner
+                            android:id="@+id/spinnerSex"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:spinnerMode="dropdown" />
+                    </LinearLayout>
+
+                    <Space
+                        android:layout_width="12dp"
+                        android:layout_height="1dp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.5"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:labelFor="@+id/inputWeight"
+                            android:text="@string/weight_label"
+                            android:textColor="#111827"
+                            android:textSize="14sp" />
+
+                        <EditText
+                            android:id="@+id/inputWeight"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_input"
+                            android:hint="@string/weight_hint"
+                            android:imeOptions="actionDone"
+                            android:inputType="number"
+                            android:maxLength="5"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp"
+                            android:singleLine="true"
+                            android:textColor="#111827"
+                            android:textColorHint="#9CA3AF"
+                            android:textSize="16sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout

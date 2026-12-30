@@ -11,7 +11,6 @@ import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SwitchCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,8 +24,9 @@ class MainActivity : AppCompatActivity() {
     private var percentile: Double? = null
 
     private lateinit var textResult: TextView
-    private lateinit var textSex: TextView
     private lateinit var chartView: GrowthChartView
+    private lateinit var inputWeeks: EditText
+    private lateinit var inputDays: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,56 +45,64 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        val spinnerWeeks = findViewById<Spinner>(R.id.spinnerWeeks)
-        val spinnerDays = findViewById<Spinner>(R.id.spinnerDays)
-        val switchSex = findViewById<SwitchCompat>(R.id.switchSex)
+        val spinnerSex = findViewById<Spinner>(R.id.spinnerSex)
         val inputWeight = findViewById<EditText>(R.id.inputWeight)
         val buttonCalculate = findViewById<Button>(R.id.buttonCalculate)
         textResult = findViewById(R.id.textResult)
-        textSex = findViewById(R.id.textSex)
         chartView = findViewById(R.id.chartView)
+        inputWeeks = findViewById(R.id.inputWeeks)
+        inputDays = findViewById(R.id.inputDays)
 
-        spinnerWeeks.adapter = ArrayAdapter(
+        val minWeeks = PercentileCurve.semanas.first()
+        val maxWeeks = PercentileCurve.semanas.last()
+        val minDays = 0
+        val maxDays = 6
+
+        spinnerSex.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
-            PercentileCurve.semanas.map { getString(R.string.weeks_format, it) }
+            listOf(getString(R.string.sex_male), getString(R.string.sex_female))
         ).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        spinnerWeeks.setSelection(PercentileCurve.semanas.indexOf(14))
-
-        spinnerDays.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            (0..7).map { getString(R.string.days_format, it) }
-        ).apply {
-            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        spinnerDays.setSelection(0)
-
-        spinnerWeeks.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+        spinnerSex.setSelection(0)
+        spinnerSex.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                weeks = PercentileCurve.semanas[position]
+                sex = if (position == 0) "M" else "F"
                 clearResult()
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
 
-        spinnerDays.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                days = position
+        inputWeeks.setText(weeks.toString())
+        inputDays.setText(days.toString())
+
+        inputWeeks.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val value = s?.toString()?.toIntOrNull()
+                if (value != null && value in minWeeks..maxWeeks) {
+                    weeks = value
+                    inputWeeks.error = null
+                }
                 clearResult()
             }
+        })
 
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-        }
-
-        switchSex.setOnCheckedChangeListener { _, isChecked ->
-            sex = if (isChecked) "F" else "M"
-            textSex.setText(if (isChecked) R.string.sex_female else R.string.sex_male)
-            clearResult()
-        }
+        inputDays.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val value = s?.toString()?.toIntOrNull()
+                if (value != null && value in minDays..maxDays) {
+                    days = value
+                    inputDays.error = null
+                }
+                clearResult()
+            }
+        })
 
         inputWeight.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -106,11 +114,42 @@ class MainActivity : AppCompatActivity() {
         })
 
         buttonCalculate.setOnClickListener {
+            if (!validateInputs()) {
+                percentile = null
+                updateUi()
+                return@setOnClickListener
+            }
             percentile = PercentileCurve.calcPercentile(sex, weight, weeks, days)
             updateUi()
         }
 
         updateUi()
+    }
+
+    private fun validateInputs(): Boolean {
+        val minWeeks = PercentileCurve.semanas.first()
+        val maxWeeks = PercentileCurve.semanas.last()
+        var valid = true
+
+        val parsedWeeks = inputWeeks.text.toString().toIntOrNull()
+        if (parsedWeeks == null || parsedWeeks !in minWeeks..maxWeeks) {
+            inputWeeks.error = getString(R.string.error_weeks)
+            valid = false
+        } else {
+            inputWeeks.error = null
+            weeks = parsedWeeks
+        }
+
+        val parsedDays = inputDays.text.toString().toIntOrNull()
+        if (parsedDays == null || parsedDays !in 0..6) {
+            inputDays.error = getString(R.string.error_days)
+            valid = false
+        } else {
+            inputDays.error = null
+            days = parsedDays
+        }
+
+        return valid
     }
 
     private fun clearResult() {
